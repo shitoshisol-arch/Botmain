@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danialoo Trade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan: one dark "trading floor at night" world. Wide display type, mono numerals, amber accent.
+   Layout: full-bleed hero with a 3D candle field, then bot cards, weekly chart, strength radar. */
+:root{--ink:#090b10;--panel:#10141c;--line:#1f2633;--text:#e9e7e1;--mute:#8b93a3;--amber:#ffb454;--up:#35d39a;--down:#ff6b6b;
+--display:'Unbounded','Arial Black',sans-serif;--body:'Instrument Sans','Segoe UI',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--ink);color:var(--text);font:400 1rem/1.6 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.1}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.wrap{width:min(1120px,100% - 32px);margin-inline:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<style>
+.nav{position:sticky;top:0;z-index:20;background:rgba(9,11,16,.78);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px;gap:16px}
+.logo{display:flex;align-items:center;gap:10px;font:600 .8rem var(--display);letter-spacing:.04em;text-decoration:none}
+.logo svg{width:26px;height:26px}
+.nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0}
+.nav ul a{font-size:.92rem;color:var(--mute);text-decoration:none;transition:color .2s}
+.nav ul a:hover{color:var(--text)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:.7rem 1.15rem;border-radius:999px;font:600 .9rem var(--body);text-decoration:none;border:1px solid var(--line);color:var(--text);background:transparent;cursor:pointer;transition:transform .2s,background .2s,border-color .2s}
+.btn:hover{border-color:var(--amber);transform:translateY(-1px)}
+.btn.primary{background:var(--amber);color:#1a1205;border-color:var(--amber)}
+.btn.primary:hover{background:#ffc47a}
+.btn[aria-disabled=true]{opacity:.45;pointer-events:none}
+@media (max-width:760px){.nav ul{display:none}}
+</style>
+<header class="nav">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="Danialoo Trade home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="14" width="5" height="14" rx="1" fill="#ffb454"/><rect x="13" y="6" width="5" height="22" rx="1" fill="#ffb454" opacity=".7"/><rect x="23" y="10" width="5" height="18" rx="1" fill="#ffb454" opacity=".4"/></svg>
+      DANIALOO TRADE
+    </a>
+    <nav aria-label="Main"><ul>
+      <li><a href="#bots">Bots</a></li>
+      <li><a href="#performance">Weekly performance</a></li>
+      <li><a href="#strength">Strength</a></li>
+    </ul></nav>
+    <a class="btn primary" href="#bots">Open an app</a>
+  </div>
+</header>
+
+<!-- HERO -->
+<style>
+.hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line);background:
+ radial-gradient(900px 500px at 78% 40%,rgba(255,180,84,.10),transparent 60%),
+ linear-gradient(var(--ink),#0b0e15)}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:64px 64px;opacity:.28;mask-image:linear-gradient(90deg,#000 0,transparent 70%)}
+#stage{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hero-in{position:relative;padding:clamp(56px,9vw,112px) 0 0;pointer-events:none}
+.hero-in a,.hero-in button{pointer-events:auto}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font:500 .78rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.eyebrow i{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 rgba(53,211,154,.7);animation:pulse 2s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 10px rgba(53,211,154,0)}100%{box-shadow:0 0 0 0 rgba(53,211,154,0)}}
+.hero h1{font-size:clamp(2.1rem,5.6vw,4.3rem);font-weight:800;letter-spacing:-.02em;margin:20px 0 20px;max-width:15ch}
+.hero h1 em{font-style:normal;color:var(--amber)}
+.hero p.lead{max-width:52ch;color:#b9bdc8;font-size:1.1rem;margin:0 0 30px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.stats{position:relative;margin-top:clamp(40px,7vw,80px);display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:18px;background:rgba(16,20,28,.82);backdrop-filter:blur(10px);overflow:hidden}
+.stat{padding:22px 22px 20px;border-right:1px solid var(--line)}
+.stat:last-child{border-right:0}
+.stat small{display:block;color:var(--mute);font-size:.8rem;margin-bottom:6px}
+.stat strong{font:500 clamp(1.5rem,3vw,2.1rem)/1.1 var(--mono);letter-spacing:-.02em}
+.stat strong.up{color:var(--up)}
+.sample{display:inline-block;margin:14px 0 0;font:400 .72rem var(--mono);color:var(--mute);letter-spacing:.04em}
+.sample b{color:var(--amber);font-weight:500}
+@media (max-width:760px){.stats{grid-template-columns:1fr 1fr}.stat:nth-child(2){border-right:0}.stat:nth-child(-n+2){border-bottom:1px solid var(--line)}.hero::before{mask-image:none;opacity:.15}}
+</style>
+<section class="hero" id="top">
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="wrap hero-in">
+    <span class="eyebrow"><i></i>Autonomous trading bots</span>
+    <h1>Every chain. One <em>trading desk</em> that never sleeps.</h1>
+    <p class="lead">Bots for Solana and BNB Chain trade around the clock, with Ethereum on the way. Pick a bot, open its app and follow the numbers week by week.</p>
+    <div class="cta">
+      <a class="btn primary" href="#bots">Choose a bot</a>
+      <a class="btn" href="#performance">See weekly performance</a>
+    </div>
+    <div class="stats" id="heroStats" aria-label="This week at a glance"></div>
+    <span class="sample" id="sampleNote"></span>
+  </div>
+  <div style="height:28px"></div>
+</section>
+
+<!-- BOTS -->
+<style>
+.sec{padding:clamp(64px,9vw,112px) 0}
+.sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 40px;margin-bottom:40px}
+.sec-h h2{font-size:clamp(1.6rem,3.6vw,2.6rem);font-weight:600;max-width:18ch}
+.sec-h p{color:var(--mute);max-width:44ch;margin:0}
+.kicker{font:500 .78rem var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:14px;display:block}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.bot{position:relative;display:flex;flex-direction:column;gap:18px;padding:26px;border:1px solid var(--line);border-radius:22px;background:linear-gradient(180deg,#131824,var(--panel));transition:transform .3s,border-color .3s}
+.bot::before{content:"";position:absolute;left:26px;right:26px;top:0;height:2px;background:linear-gradient(90deg,var(--c1),var(--c2))}
+.bot:hover{transform:translateY(-4px);border-color:color-mix(in srgb,var(--c1) 55%,var(--line))}
+.bot header{display:flex;justify-content:space-between;align-items:center}
+.chain{display:inline-flex;align-items:center;gap:10px;font:500 .8rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.chain i{width:12px;height:12px;border-radius:4px;background:linear-gradient(135deg,var(--c1),var(--c2));transform:rotate(45deg)}
+.pill{font:500 .72rem var(--mono);padding:4px 10px;border-radius:999px;border:1px solid var(--line);letter-spacing:.04em}
+.pill.live{color:var(--up);border-color:rgba(53,211,154,.4);background:rgba(53,211,154,.08)}
+.pill.soon{color:var(--amber);border-color:rgba(255,180,84,.4);background:rgba(255,180,84,.08)}
+.bot h3{font-size:1.5rem;font-weight:600}
+.bot p{margin:0;color:#aab0bd;font-size:.95rem;min-height:3.1em}
+.big{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.big small{display:block;color:var(--mute);font-size:.78rem}
+.big strong{font:500 2rem/1.1 var(--mono);letter-spacing:-.02em}
+.up{color:var(--up)}.down{color:var(--down)}
+.spark{width:130px;height:44px;flex:none}
+.meters{display:grid;gap:10px}
+.meter{display:grid;grid-template-columns:96px 1fr 34px;align-items:center;gap:10px;font-size:.82rem;color:var(--mute)}
+.meter .track{height:6px;border-radius:6px;background:#1a2030;overflow:hidden}
+.meter .fill{display:block;height:100%;border-radius:6px;background:linear-gradient(90deg,var(--c1),var(--c2));transform-origin:left;animation:fillin .9s ease-out both}
+@keyframes fillin{from{transform:scaleX(0)}}
+.meter b{font:500 .8rem var(--mono);color:var(--text);text-align:right}
+.bot footer{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px}
+.bot footer .btn{flex:1;justify-content:center}
+.note{font:400 .72rem var(--mono);color:var(--mute)}
+.bot.soon{border-style:dashed;background:repeating-linear-gradient(135deg,rgba(255,255,255,.015) 0 10px,transparent 10px 20px),var(--panel)}
+.bot.soon::before{opacity:.5}
+.ghost{display:grid;place-items:center;height:130px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);font:400 .85rem var(--mono);text-align:center;padding:0 16px}
+@media (max-width:960px){.cards{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="bots">
+  <div class="wrap">
+    <div class="sec-h">
+      <div><span class="kicker">01 / The bots</span><h2>Pick a chain, open its app.</h2></div>
+      <p>Each bot has its own trading page. Open App takes you there in this tab, no popup.</p>
+    </div>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<!-- WEEKLY PERFORMANCE -->
+<style>
+.perf{background:linear-gradient(180deg,#0b0e15,var(--ink));border-block:1px solid var(--line)}
+.panel{border:1px solid var(--line);border-radius:22px;background:var(--panel);padding:clamp(18px,3vw,32px)}
+.tabs{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--ink)}
+.tabs button{border:0;background:transparent;color:var(--mute);font:500 .85rem var(--body);padding:.5rem 1rem;border-radius:999px;cursor:pointer;transition:background .2s,color .2s}
+.tabs button[aria-pressed=true]{background:var(--amber);color:#1a1205}
+.perf-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+.perf-top h3{font-size:1.1rem;font-weight:600}
+.perf-top small{display:block;color:var(--mute);font:400 .78rem var(--mono);margin-top:6px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:400 11px var(--mono);fill:var(--mute)}
+.grid-l{stroke:var(--line);stroke-width:1}
+.zero-l{stroke:#3a4458;stroke-width:1}
+.bar{transform-box:fill-box;animation:grow .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes grow{from{transform:scaleY(0)}}
+.hl{fill:rgba(255,255,255,.05)}
+.tip{position:absolute;pointer-events:none;min-width:150px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#0c1018;font:400 .78rem var(--mono);line-height:1.6;opacity:0;transition:opacity .15s;z-index:3}
+.tip b{display:block;color:var(--text);font-weight:500}
+.legend{display:flex;gap:20px;flex-wrap:wrap;margin-top:14px;color:var(--mute);font-size:.82rem}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:3px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:22px}
+.tile{padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--ink)}
+.tile small{color:var(--mute);font-size:.78rem;display:block}
+.tile strong{font:500 1.35rem var(--mono)}
+@media (max-width:760px){.tiles{grid-template-columns:1fr 1fr}}
+</style>
+<section class="sec perf" id="performance">
+  <div class="wrap">
+    <div class="sec-h">
+      <div><span class="kicker">02 / Weekly performance</span><h2>Seven days, day by day.</h2></div>
+      <p>Daily return as bars, running total as the amber line. Hover a day for the detail.</p>
+    </div>
+    <div class="panel">
+      <div class="perf-top">
+        <div><h3 id="perfTitle">Week</h3><small id="perfSub"></small></div>
+        <div class="tabs" id="perfTabs" role="group" aria-label="Choose bot"></div>
+      </div>
+      <div class="chart" id="chart"><div class="tip" id="tip"></div></div>
+      <div class="legend">
+        <span><i style="background:var(--up)"></i>Winning day</span>
+        <span><i style="background:var(--down)"></i>Losing day</span>
+        <span><i style="background:var(--amber)"></i>Running total</span>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STRENGTH -->
+<style>
+.strength{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.radar-box{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:24px;align-items:center}
+.radar-box svg{width:100%;height:auto;display:block}
+.radar-box text{font:400 11px var(--body);fill:var(--mute)}
+.score{font:600 3rem/1 var(--display);letter-spacing:-.03em}
+.score small{display:block;font:400 .78rem var(--mono);color:var(--mute);letter-spacing:.04em;margin-bottom:8px}
+.rlist{display:grid;gap:12px;margin-top:20px}
+.steps{display:grid;gap:0;counter-reset:s;list-style:none;margin:0;padding:0}
+.steps li{counter-increment:s;display:grid;grid-template-columns:48px 1fr;gap:16px;padding:20px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps li::before{content:counter(s,decimal-leading-zero);font:500 .85rem var(--mono);color:var(--amber);padding-top:3px}
+.steps h4{margin:0 0 4px;font:600 1.05rem var(--body)}
+.steps p{margin:0;color:var(--mute);font-size:.93rem}
+@media (max-width:960px){.strength{grid-template-columns:1fr}}
+@media (max-width:520px){.radar-box{grid-template-columns:1fr}}
+</style>
+<section class="sec" id="strength">
+  <div class="wrap">
+    <div class="sec-h">
+      <div><span class="kicker">03 / Bot strength</span><h2>Where each bot is strong.</h2></div>
+      <p>Five measures per bot, scored 0 to 100. The shape shows its style at a glance.</p>
+    </div>
+    <div class="strength">
+      <div class="panel">
+        <div class="tabs" id="radarTabs" role="group" aria-label="Choose bot for strength"></div>
+        <div class="radar-box" style="margin-top:22px">
+          <div id="radar"></div>
+          <div>
+            <div class="score" id="score"></div>
+            <div class="rlist" id="rlist"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <span class="kicker">How every bot works</span>
+        <ol class="steps">
+          <li><div><h4>Scan</h4><p>Watches the market on its chain nonstop and flags tokens that move.</p></div></li>
+          <li><div><h4>Score</h4><p>Rates each setup against its rules before any money moves.</p></div></li>
+          <li><div><h4>Execute</h4><p>Places the trade on its own, fast, with no manual clicks.</p></div></li>
+          <li><div><h4>Protect</h4><p>Applies exit and risk limits, then logs the result for the weekly report.</p></div></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<style>
+footer.site{border-top:1px solid var(--line);padding:40px 0 56px;color:var(--mute);font-size:.85rem}
+footer.site .wrap{display:grid;gap:14px}
+footer.site .row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+</style>
+<footer class="site">
+  <div class="wrap">
+    <div class="row"><a class="logo" href="#top">DANIALOO TRADE</a><span>Solana live · BNB Chain live · Ethereum soon</span></div>
+    <p style="margin:0;max-width:80ch">Trading crypto carries a high risk of loss. Past results do not guarantee future results, and you should only trade money you can afford to lose.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ============ EDIT HERE ============
+   Replace sample numbers with your real ones, or set `api` to a URL that returns JSON with the same
+   fields (daily, winRate, trades, drawdown, strength). Daily values are % return, Mon to Sun.
+   Set sample:false on a bot when its numbers are real. */
+var CONFIG = {
+  days: ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],
+  weekLabel: '30 Nov to 6 Dec 2026',
+  axes: ['Win rate','Risk control','Speed','Consistency','Uptime'],
+  bots: [
+    { id:'sol', name:'Solana Bot', chain:'Solana', color:'#14f195', color2:'#9945ff', status:'live',
+      url:'https://www.danialootrade.online/',
+      blurb:'Fast on-chain trading on Solana, running around the clock.',
+      daily:[0.6,-0.3,1.1,0.4,0.9,1.4,0.5], winRate:68, trades:412, drawdown:2.1,
+      strength:[68,82,91,74,99], sample:true, api:null },
+    { id:'bnb', name:'BNB Bot', chain:'BNB Chain', color:'#f3ba2f', color2:'#ff8a3d', status:'live',
+      url:'http://127.0.0.1:8787/',
+      blurb:'Steady, rule-based trading on BNB Chain.',
+      daily:[0.3,0.7,-0.5,0.9,0.4,0.2,0.8], winRate:64, trades:268, drawdown:1.6,
+      strength:[64,85,78,70,97], sample:true, api:null },
+    { id:'eth', name:'Ethereum Bot', chain:'Ethereum', color:'#8c9eff', color2:'#c3a6ff', status:'soon',
+      url:null, blurb:'Under construction. Ethereum support is coming next.', sample:false }
+  ]
+};
+/* ============ END EDIT ============ */
+
+var $ = function(s){return document.querySelector(s)};
+var live = function(){return CONFIG.bots.filter(function(b){return b.status==='live'})};
+var sum = function(a){return a.reduce(function(x,y){return x+y},0)};
+var avg = function(a){return a.length?sum(a)/a.length:0};
+var pct = function(v,d){d=d==null?1:d;return (v>0?'+':'')+v.toFixed(d)+'%'};
+var cum = function(a){var t=0;return a.map(function(v){t+=v;return t})};
+var cls = function(v){return v>=0?'up':'down'};
+
+/* ---------- hero stats ---------- */
+function renderHero(){
+  var L=live(), weekly=avg(L.map(function(b){return sum(b.daily)}));
+  var trades=sum(L.map(function(b){return b.trades})), wr=sum(L.map(function(b){return b.winRate*b.trades}))/trades;
+  $('#heroStats').innerHTML=
+    '<div class="stat"><small>Weekly return (avg of live bots)</small><strong class="'+cls(weekly)+'">'+pct(weekly)+'</strong></div>'+
+    '<div class="stat"><small>Win rate</small><strong>'+wr.toFixed(0)+'%</strong></div>'+
+    '<div class="stat"><small>Trades this week</small><strong>'+trades.toLocaleString('en-US')+'</strong></div>'+
+    '<div class="stat"><small>Bots live</small><strong>'+L.length+' of '+CONFIG.bots.length+'</strong></div>';
+  var anySample=L.some(function(b){return b.sample});
+  $('#sampleNote').innerHTML = anySample ? '<b>Sample data.</b> Week of '+CONFIG.weekLabel+'. Replace with your live numbers in CONFIG.' : 'Week of '+CONFIG.weekLabel;
+}
+
+/* ---------- cards ---------- */
+function spark(daily,color){
+  var c=cum(daily), w=130,h=44, mn=Math.min(0,Math.min.apply(null,c)), mx=Math.max.apply(null,c), r=(mx-mn)||1;
+  var pts=c.map(function(v,i){return [i/(c.length-1)*w, h-4-((v-mn)/r)*(h-8)]});
+  var d=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
+  var last=pts[pts.length-1];
+  return '<svg class="spark" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+d+' L'+w+' '+h+' L0 '+h+'Z" fill="'+color+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="3.5" fill="'+color+'"/></svg>';
+}
+function meter(label,v){return '<div class="meter"><span>'+label+'</span><span class="track"><span class="fill" style="width:'+v+'%;display:block"></span></span><b>'+v+'</b></div>'}
+function renderCards(){
+  $('#cards').innerHTML=CONFIG.bots.map(function(b){
+    var style='--c1:'+b.color+';--c2:'+b.color2;
+    if(b.status!=='live'){
+      return '<article class="bot soon" style="'+style+'"><header><span class="chain"><i></i>'+b.chain+'</span><span class="pill soon">Coming soon</span></header>'+
+        '<h3>'+b.name+'</h3><p>'+b.blurb+'</p><div class="ghost">Stats appear here once the bot goes live</div>'+
+        '<footer><span class="btn" aria-disabled="true">Open app</span></footer></article>';
+    }
+    var wk=sum(b.daily), local=/127\.0\.0\.1|localhost/.test(b.url);
+    return '<article class="bot" style="'+style+'"><header><span class="chain"><i></i>'+b.chain+'</span><span class="pill live">Live</span></header>'+
+      '<h3>'+b.name+'</h3><p>'+b.blurb+'</p>'+
+      '<div class="big"><div><small>This week</small><strong class="'+cls(wk)+'">'+pct(wk)+'</strong></div>'+spark(b.daily,b.color)+'</div>'+
+      '<div class="meters">'+meter('Win rate',b.strength[0])+meter('Risk control',b.strength[1])+meter('Speed',b.strength[2])+'</div>'+
+      '<footer><a class="btn primary" href="'+b.url+'">Open app <span aria-hidden="true">→</span></a></footer>'+
+      (local?'<span class="note">Local address. Point this at your public URL before going live.</span>':'')+'</article>';
+  }).join('');
+}
+
+/* ---------- weekly chart ---------- */
+var perfSel='all';
+function tabs(el,items,cur,onPick){
+  el.innerHTML=items.map(function(i){return '<button type="button" data-id="'+i.id+'" aria-pressed="'+(i.id===cur)+'">'+i.label+'</button>'}).join('');
+  el.onclick=function(e){var b=e.target.closest('button');if(b)onPick(b.getAttribute('data-id'))};
+}
+function renderPerf(){
+  var L=live();
+  tabs($('#perfTabs'),[{id:'all',label:'All bots'}].concat(L.map(function(b){return {id:b.id,label:b.chain}})),perfSel,function(id){perfSel=id;renderPerf()});
+  var sel=perfSel==='all'?L:L.filter(function(b){return b.id===perfSel});
+  var daily=CONFIG.days.map(function(_,i){return avg(sel.map(function(b){return b.daily[i]}))});
+  var c=cum(daily), total=c[c.length-1];
+  $('#perfTitle').textContent=(perfSel==='all'?'All live bots, average':sel[0].name)+' · '+pct(total)+' for the week';
+  $('#perfSub').textContent='Week of '+CONFIG.weekLabel+(sel.some(function(b){return b.sample})?' · sample data':'');
+
+  var W=760,H=340,pl=46,pr=14,pt=16,pb=32, pw=W-pl-pr, ph=H-pt-pb, n=daily.length, cw=pw/n;
+  var lo=Math.floor(Math.min(0,Math.min.apply(null,daily),Math.min.apply(null,c))), hi=Math.ceil(Math.max(0,Math.max.apply(null,daily),Math.max.apply(null,c)));
+  if(hi===lo)hi=lo+1;
+  var step=(hi-lo)>8?2:1;
+  var y=function(v){return pt+(hi-v)/(hi-lo)*ph};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Daily return bars and running total for the week">';
+  for(var t=lo;t<=hi;t+=step){s+='<line class="'+(t===0?'zero-l':'grid-l')+'" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y(t)+'" y2="'+y(t)+'"/><text x="'+(pl-8)+'" y="'+(y(t)+4)+'" text-anchor="end">'+t+'%</text>'}
+  s+='<rect class="hl" id="hl" x="0" y="'+pt+'" width="'+cw+'" height="'+ph+'" opacity="0"/>';
+  daily.forEach(function(v,i){
+    var x=pl+i*cw+cw*.25, bw=cw*.5, top=y(Math.max(v,0)), bh=Math.max(Math.abs(y(v)-y(0)),2);
+    s+='<rect class="bar" style="transform-origin:50% '+(v>=0?'100%':'0%')+';animation-delay:'+(i*60)+'ms" x="'+x+'" y="'+top+'" width="'+bw+'" height="'+bh+'" rx="4" fill="'+(v>=0?'#35d39a':'#ff6b6b')+'" opacity=".9"/>';
+    s+='<text x="'+(pl+i*cw+cw/2)+'" y="'+(H-10)+'" text-anchor="middle">'+CONFIG.days[i]+'</text>';
+  });
+  var pts=c.map(function(v,i){return [pl+i*cw+cw/2,y(v)]});
+  s+='<path d="'+pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ')+'" fill="none" stroke="#ffb454" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+  pts.forEach(function(p,i){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+(i===n-1?5:3)+'" fill="#ffb454"/>'});
+  var lp=pts[n-1];
+  s+='<text x="'+(lp[0]-8)+'" y="'+(lp[1]-12)+'" text-anchor="end" style="fill:#ffb454;font-weight:500">'+pct(total)+'</text></svg>';
+  var box=$('#chart'); box.querySelectorAll('svg').forEach(function(e){e.remove()});
+  box.insertAdjacentHTML('afterbegin',s);
+
+  var svg=box.querySelector('svg'), hl=svg.querySelector('#hl'), tip=$('#tip');
+  svg.addEventListener('pointermove',function(e){
+    var r=svg.getBoundingClientRect(), vx=(e.clientX-r.left)/r.width*W, i=Math.floor((vx-pl)/cw);
+    if(i<0||i>=n){hl.setAttribute('opacity',0);tip.style.opacity=0;return}
+    hl.setAttribute('x',pl+i*cw);hl.setAttribute('opacity',1);
+    tip.innerHTML='<b>'+CONFIG.days[i]+'</b>Day <span class="'+cls(daily[i])+'">'+pct(daily[i],2)+'</span><br>Total <span style="color:var(--amber)">'+pct(c[i],2)+'</span>';
+    var tx=(pl+i*cw+cw/2)/W*r.width, flip=tx>r.width*.65;
+    tip.style.left=(flip?tx-tip.offsetWidth-12:tx+12)+'px';tip.style.top='12px';tip.style.opacity=1;
+  });
+  svg.addEventListener('pointerleave',function(){hl.setAttribute('opacity',0);tip.style.opacity=0});
+
+  var bi=daily.indexOf(Math.max.apply(null,daily)), wi=daily.indexOf(Math.min.apply(null,daily)), green=daily.filter(function(v){return v>0}).length;
+  $('#tiles').innerHTML=
+    '<div class="tile"><small>Week total</small><strong class="'+cls(total)+'">'+pct(total)+'</strong></div>'+
+    '<div class="tile"><small>Best day</small><strong class="up">'+CONFIG.days[bi]+' '+pct(daily[bi])+'</strong></div>'+
+    '<div class="tile"><small>Weakest day</small><strong class="'+cls(daily[wi])+'">'+CONFIG.days[wi]+' '+pct(daily[wi])+'</strong></div>'+
+    '<div class="tile"><small>Winning days</small><strong>'+green+' of '+n+'</strong></div>';
+}
+
+/* ---------- strength radar ---------- */
+var radarSel='sol';
+function renderRadar(){
+  var L=live(), b=L.filter(function(x){return x.id===radarSel})[0]||L[0], A=CONFIG.axes, N=A.length;
+  tabs($('#radarTabs'),L.map(function(x){return {id:x.id,label:x.chain}}),b.id,function(id){radarSel=id;renderRadar()});
+  var cx=150,cy=150,R=100, pt=function(i,v){var a=-Math.PI/2+i*2*Math.PI/N;return [cx+Math.cos(a)*R*v/100, cy+Math.sin(a)*R*v/100]};
+  var s='<svg viewBox="0 0 300 300" role="img" aria-label="Strength radar for '+b.name+'">';
+  [25,50,75,100].forEach(function(r){s+='<polygon points="'+A.map(function(_,i){return pt(i,r).join(',')}).join(' ')+'" fill="none" stroke="#1f2633"/>'});
+  A.forEach(function(a,i){
+    var e=pt(i,100), l=pt(i,124);
+    s+='<line x1="'+cx+'" y1="'+cy+'" x2="'+e[0]+'" y2="'+e[1]+'" stroke="#1f2633"/><text x="'+l[0]+'" y="'+(l[1]+4)+'" text-anchor="'+(Math.abs(l[0]-cx)<8?'middle':(l[0]>cx?'start':'end'))+'">'+a+'</text>';
+  });
+  var poly=b.strength.map(function(v,i){return pt(i,v).join(',')}).join(' ');
+  s+='<polygon points="'+poly+'" fill="'+b.color+'" fill-opacity=".2" stroke="'+b.color+'" stroke-width="2" stroke-linejoin="round"/>';
+  b.strength.forEach(function(v,i){var p=pt(i,v);s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="'+b.color+'"/>'});
+  $('#radar').innerHTML=s+'</svg>';
+  $('#score').innerHTML='<small>Strength score</small>'+Math.round(avg(b.strength))+'<span style="font-size:1rem;color:var(--mute)"> / 100</span>';
+  $('#rlist').style.cssText='--c1:'+b.color+';--c2:'+b.color2;
+  $('#rlist').innerHTML=A.map(function(a,i){return meter(a,b.strength[i])}).join('');
+}
+
+/* ---------- optional live data ---------- */
+function hydrate(){
+  return Promise.all(CONFIG.bots.filter(function(b){return b.api}).map(function(b){
+    return fetch(b.api).then(function(r){return r.json()}).then(function(j){Object.assign(b,j,{sample:false})}).catch(function(){});
+  }));
+}
+function renderAll(){renderHero();renderCards();renderPerf();renderRadar()}
+renderAll();
+hydrate().then(function(){if(CONFIG.bots.some(function(b){return b.api}))renderAll()});
+
+/* ---------- 3D hero: a field of candles with one orbiting marker per chain ---------- */
+(function(){
+  var cv=document.getElementById('stage');
+  if(!window.THREE||!cv)return;
+  var renderer;
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true})}catch(e){return}
+  var still=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(40,1,.1,100);
+  cam.position.set(0,10,19);cam.lookAt(0,1,0);
+  var N=24,gap=.66,count=N*N, geo=new THREE.BoxGeometry(.44,1,.44);geo.translate(0,.5,0);
+  var mesh=new THREE.InstancedMesh(geo,new THREE.MeshBasicMaterial({color:0xffffff}),count);
+  mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(mesh);
+  var world=new THREE.Group();world.add(mesh);scene.add(world);
+  var lo=new THREE.Color(0x26335c), hi=new THREE.Color(0xffb454), tmp=new THREE.Color(), d=new THREE.Object3D();
+  var orbs=[0x14f195,0xf3ba2f,0x8c9eff].map(function(c,i){
+    var g=new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(.34,24,24),new THREE.MeshBasicMaterial({color:c})));
+    g.add(new THREE.Mesh(new THREE.SphereGeometry(.75,24,24),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.16})));
+    world.add(g);return g;
+  });
+  function fit(){
+    var w=cv.clientWidth,h=cv.clientHeight;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(w,h,false);
+    cam.aspect=w/h;cam.updateProjectionMatrix();
+    world.position.x=w>900?5.2:0;world.scale.setScalar(w>900?1:.8);
+  }
+  var mx=0,my=0;
+  window.addEventListener('pointermove',function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
+  function frame(t){
+    t=t/1000;
+    for(var i=0;i<N;i++)for(var j=0;j<N;j++){
+      var x=(i-N/2)*gap,z=(j-N/2)*gap, r=Math.sqrt(x*x+z*z);
+      var v=(Math.sin(x*.55+t*.9)*Math.cos(z*.5-t*.7)*.5+.5)*(1-Math.min(r/9,1)*.55);
+      var h=.25+v*3.4, k=i*N+j;
+      d.position.set(x,0,z);d.scale.set(1,h,1);d.updateMatrix();mesh.setMatrixAt(k,d.matrix);
+      tmp.copy(lo).lerp(hi,Math.min(v*1.25,1));mesh.setColorAt(k,tmp);
+    }
+    mesh.instanceMatrix.needsUpdate=true;mesh.instanceColor.needsUpdate=true;
+    orbs.forEach(function(g,i){var a=t*.5+i*2.094;g.position.set(Math.cos(a)*7.4,4.6+Math.sin(t*.8+i)*.5,Math.sin(a)*7.4)});
+    world.rotation.y=t*.08+mx*.6;world.rotation.x=my*.15;
+    renderer.render(scene,cam);
+  }
+  fit();window.addEventListener('resize',fit);
+  if(still){frame(2000);return}
+  var on=true;
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){on=es[0].isIntersecting}).observe(cv);
+  (function loop(t){requestAnimationFrame(loop);if(on)frame(t)})(0);
+})();
+</script>
+</body>
+</html>
